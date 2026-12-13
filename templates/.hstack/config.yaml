@@ -1,0 +1,39 @@
+# .hstack/config.yaml — all fields optional; inline prompt overrides win.
+
+# Human-in-the-loop pacing (prompts, single tickets, and Spec frontiers):
+#   align      - pause after Align on non-trivial prompts, and before each ready Spec frontier (default)
+#   checkpoint - pause before building/each ticket AND before final handoff
+#   auto       - emit brief Align summary and run end-to-end unless blocked or drifted
+gate: align
+
+# Verification & critique depth:
+#   fast       - core automated checks + happy-path runtime smoke proof
+#   standard   - full Contract verification + key edge states + skeptical craft critique (default)
+#   strict     - adversarial edge probing + isolated critic pass + zero silent unverified gaps
+rigor: standard
+
+# Active Domain Craft Lenses (keeps irrelevant rules out of context):
+#   auto       - infer from touched files/project type (default)
+#   or explicit list: [ui, cli, api, library, systems]
+surfaces: auto
+
+# Multi-ticket concurrency for Spec runs (`hstack #10`):
+#   1          - sequential fresh subagents (safest, default)
+#   N (> 1)    - parallel ready frontier (used only when host provides isolated worktrees)
+concurrency: 1
+
+# Issue tracker & publishing (convention defaults: GitHub via `gh`, labels `hstack:spec` / `hstack:ticket`):
+tracker: github             # github | local (.hstack/tickets/)
+post_evidence: prompt       # never | prompt (default) | auto
+
+# Optional subagent model/provider preferences (single value or ordered fallback list):
+#   Portable hints: inherit | fast | strong | cross-provider (fall back cleanly to inherit if unsupported)
+#   Explicit pins:  <provider/model> (never silently substituted; advances only through entries you list)
+#   On quota/rate-limit/capacity errors (or low headroom if host exposes usage checks), advance to next entry.
+models:
+  worker: [inherit, fast]
+  critic: [cross-provider, inherit]
+
+# Optional repo-specific verification commands or Markdown check specs:
+verifiers:
+  - .hstack/verifiers/smoke.sh
