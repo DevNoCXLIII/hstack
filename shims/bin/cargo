@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_src="${BASH_SOURCE[0]}"
+SHIM_BIN_DIR="$(cd "$(dirname "$_src")" && pwd)"
+while [[ -L "$_src" ]]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+# shellcheck source=../lib/common.sh
+source "$(cd -P "$(dirname "$_src")" && pwd)/../lib/common.sh"
+
+# Scan past optional +toolchain and global flags to find the cargo subcommand.
+subcmd=""
+skip_next=0
+for arg in "$@"; do
+  if [[ "$skip_next" -eq 1 ]]; then
+    skip_next=0
+    continue
+  fi
+  case "$arg" in
+    +*) continue ;;
+    -C|--color|--config|-Z) skip_next=1; continue ;;
+    -*) continue ;;
+    *) subcmd="$arg"; break ;;
+  esac
+done
+
+kind="passthrough"
+case "$subcmd" in
+  test) kind="cargo-test" ;;
+  build|check|clippy) kind="cargo-build" ;;
+esac
+
+hstack_shim_run cargo "$kind" "$SHIM_BIN_DIR" -- "$@"

@@ -22,6 +22,7 @@ Frontier coding models rarely fail because they need 50 step-by-step playbooks; 
   - [hstack-verify](skills/hstack-verify/SKILL.md) — Standalone runtime verification and Evidence Report.
   - [hstack-critique](skills/hstack-critique/SKILL.md) — Standalone skeptical craft & anti-slop review.
 - **Templates (`templates/.hstack/`):** [config.yaml](templates/.hstack/config.yaml), [spec-template.md](templates/.hstack/spec-template.md), [ticket-template.md](templates/.hstack/ticket-template.md), [AGENTS.snippet.md](templates/.hstack/AGENTS.snippet.md), plus sample [verifiers/](templates/.hstack/verifiers/) ([smoke.sh](templates/.hstack/verifiers/smoke.sh), [cli-check.sh](templates/.hstack/verifiers/cli-check.sh), [api-check.sh](templates/.hstack/verifiers/api-check.sh), [ui-checklist.md](templates/.hstack/verifiers/ui-checklist.md)).
+- **Shell Shims (`shims/`):** Transparent `PATH` shims for noisy test runners & builds (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`). Auto-compacts in non-interactive agent shells (pass/fail counts + failure diagnostics + full log path), passes through raw in interactive human terminals or with `HSTACK_RAW=1`.
 - **Scripts (`scripts/`):** [install.sh](scripts/install.sh) and [validate-skills.sh](scripts/validate-skills.sh).
 - **Repo Guidance:** [AGENTS.md](AGENTS.md).
 
@@ -30,7 +31,14 @@ Frontier coding models rarely fail because they need 50 step-by-step playbooks; 
 Install into any repository (supports `--target agents|antigravity|claude|cursor|codex|all|<path>`, `--dry-run`, `--mode symlink`, `--global`):
 
 ```bash
-./scripts/install.sh --target agents --dest /path/to/repo --init
+./scripts/install.sh --target agents --dest /path/to/repo --init --shims
+```
+
+To install only the transparent shell shims globally and enable them for agent shells:
+
+```bash
+./scripts/install.sh --shims-only --global --mode symlink
+export PATH="$HOME/.hstack/shims/bin:$PATH"
 ```
 
 Or install via standard `agentskills.io` tooling (`npx skills add <this-repo>`), then run `hstack-setup` inside your repository to configure `.hstack/config.yaml` and migrate safely off `mattpocock/skills`.

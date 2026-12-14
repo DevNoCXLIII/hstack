@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_src="${BASH_SOURCE[0]}"
+SHIM_BIN_DIR="$(cd "$(dirname "$_src")" && pwd)"
+while [[ -L "$_src" ]]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+# shellcheck source=../lib/common.sh
+source "$(cd -P "$(dirname "$_src")" && pwd)/../lib/common.sh"
+
+kind="vitest"
+if [[ "${1:-}" == "watch" || "${1:-}" == "list" || "${1:-}" == "init" ]]; then
+  kind="passthrough"
+fi
+
+hstack_shim_run vitest "$kind" "$SHIM_BIN_DIR" -- "$@"

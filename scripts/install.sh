@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SOURCE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 SKILLS_SRC="$SOURCE_ROOT/skills"
+SHIMS_SRC="$SOURCE_ROOT/shims"
 TEMPLATE_CONFIG="$SOURCE_ROOT/templates/.hstack/config.yaml"
 
 TARGET="agents"
@@ -12,6 +13,8 @@ DEST_EXPLICIT=0
 GLOBAL_MODE=0
 INSTALL_MODE="copy"
 INIT_CONFIG=0
+INSTALL_SHIMS=0
+SHIMS_ONLY=0
 DRY_RUN=0
 FORCE=0
 
@@ -31,8 +34,10 @@ Options:
   --global               Resolve named targets under $HOME instead of --dest
   --mode <copy|symlink>  Install via copy (default) or symlink into this hstack repo
   --init                 Copy starter .hstack/config.yaml into <dest>/.hstack/config.yaml
+  --shims                Install transparent PATH shims into <dest>/.hstack/shims (or ~/.hstack/shims with --global)
+  --shims-only           Install only the transparent PATH shims (skip skills)
   --dry-run              Print planned changes without writing or deleting anything
-  --force                Overwrite existing hstack skill folders (and config.yaml with --init)
+  --force                Overwrite existing hstack skill folders, shims, and config.yaml
   -h, --help             Show this help message and exit
 
 Exit codes:
@@ -42,7 +47,8 @@ Exit codes:
 
 Examples:
   ./scripts/install.sh --target agents --dest /path/to/repo --init
-  ./scripts/install.sh --target all --global --mode symlink
+  ./scripts/install.sh --target all --global --mode symlink --shims
+  ./scripts/install.sh --shims-only --global --mode symlink
   ./scripts/install.sh --target claude --dry-run --init
 EOF
 }
@@ -100,6 +106,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     --init)
       INIT_CONFIG=1
+      shift
+      ;;
+    --shims)
+      INSTALL_SHIMS=1
+      shift
+      ;;
+    --shims-only)
+      INSTALL_SHIMS=1
+      SHIMS_ONLY=1
       shift
       ;;
     --dry-run)
@@ -222,22 +237,63 @@ install_one_skill() {
   fi
 }
 
-for target_dir in "${TARGET_DIRS[@]}"; do
-  if [[ -e "$target_dir" && ! -d "$target_dir" ]]; then
-    echo "Error: Target path exists and is not a directory: $target_dir" >&2
+if [[ "$SHIMS_ONLY" -eq 0 ]]; then
+  for target_dir in "${TARGET_DIRS[@]}"; do
+    if [[ -e "$target_dir" && ! -d "$target_dir" ]]; then
+      echo "Error: Target path exists and is not a directory: $target_dir" >&2
+      exit 1
+    fi
+    if [[ -d "$target_dir" ]]; then
+      target_dir="$(cd "$target_dir" && pwd -P)"
+    fi
+    if [[ "$target_dir" -ef "$SKILLS_SRC" ]]; then
+      echo "skip  $target_dir (matches hstack source skills directory)"
+      continue
+    fi
+    for skill_name in "${SKILL_NAMES[@]}"; do
+      install_one_skill "$SKILLS_SRC/$skill_name" "$target_dir/$skill_name"
+    done
+  done
+fi
+
+if [[ "$INSTALL_SHIMS" -eq 1 ]]; then
+  if [[ ! -d "$SHIMS_SRC/bin" || ! -d "$SHIMS_SRC/lib" ]]; then
+    echo "Error: Source shims directory not found: $SHIMS_SRC" >&2
     exit 1
   fi
-  if [[ -d "$target_dir" ]]; then
-    target_dir="$(cd "$target_dir" && pwd -P)"
+  shims_dst="$base_root/.hstack/shims"
+  if [[ "$SHIMS_SRC" == "$shims_dst" || ( ! -L "$shims_dst" && "$SHIMS_SRC" -ef "$shims_dst" ) ]]; then
+    echo "skip  $shims_dst (matches source shims directory)"
+  elif [[ -e "$shims_dst" || -L "$shims_dst" ]]; then
+    if [[ "$FORCE" -eq 0 ]]; then
+      echo "skip  $shims_dst (already exists; use --force to overwrite)"
+    elif [[ "$DRY_RUN" -eq 1 ]]; then
+      echo "[dry-run] overwrite $shims_dst ($INSTALL_MODE -> $SHIMS_SRC)"
+    else
+      rm -rf "$shims_dst"
+      mkdir -p "$(dirname "$shims_dst")"
+      if [[ "$INSTALL_MODE" == "copy" ]]; then
+        cp -R "$SHIMS_SRC" "$shims_dst"
+        echo "copy  $shims_dst"
+      else
+        ln -s "$SHIMS_SRC" "$shims_dst"
+        echo "link  $shims_dst -> $SHIMS_SRC"
+      fi
+    fi
+  elif [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[dry-run] $INSTALL_MODE $SHIMS_SRC -> $shims_dst"
+  else
+    mkdir -p "$(dirname "$shims_dst")"
+    if [[ "$INSTALL_MODE" == "copy" ]]; then
+      cp -R "$SHIMS_SRC" "$shims_dst"
+      echo "copy  $shims_dst"
+    else
+      ln -s "$SHIMS_SRC" "$shims_dst"
+      echo "link  $shims_dst -> $SHIMS_SRC"
+    fi
   fi
-  if [[ "$target_dir" -ef "$SKILLS_SRC" ]]; then
-    echo "skip  $target_dir (matches hstack source skills directory)"
-    continue
-  fi
-  for skill_name in "${SKILL_NAMES[@]}"; do
-    install_one_skill "$SKILLS_SRC/$skill_name" "$target_dir/$skill_name"
-  done
-done
+  echo "hint  Prepend shims to PATH: export PATH=\"$shims_dst/bin:\$PATH\""
+fi
 
 if [[ "$INIT_CONFIG" -eq 1 ]]; then
   if [[ "$GLOBAL_MODE" -eq 1 && "$DEST_EXPLICIT" -eq 0 ]]; then

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_src="${BASH_SOURCE[0]}"
+SHIM_BIN_DIR="$(cd "$(dirname "$_src")" && pwd)"
+while [[ -L "$_src" ]]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+# shellcheck source=../lib/common.sh
+source "$(cd -P "$(dirname "$_src")" && pwd)/../lib/common.sh"
+
+# Scan past leading bun flags like --cwd <dir> or -c <config>.
+first=""
+second=""
+skip_next=0
+for arg in "$@"; do
+  if [[ "$skip_next" -eq 1 ]]; then
+    skip_next=0
+    continue
+  fi
+  case "$arg" in
+    --cwd|-c|--config|--env-file) skip_next=1; continue ;;
+    --cwd=*|--config=*|--env-file=*) continue ;;
+    -*) continue ;;
+    *)
+      if [[ -z "$first" ]]; then
+        first="$arg"
+      elif [[ -z "$second" ]]; then
+        second="$arg"
+        break
+      fi
+      ;;
+  esac
+done
+
+classify_script() {
+  case "$1" in
+    test|test:*|e2e|e2e:*|spec|spec:*) echo "auto-test" ;;
+    build|build:*|typecheck|typecheck:*|lint|lint:*|check|check:*) echo "auto-build" ;;
+    *) echo "passthrough" ;;
+  esac
+}
+
+kind="passthrough"
+case "$first" in
+  test) kind="bun-test" ;;
+  run) kind="$(classify_script "$second")" ;;
+  x)
+    case "$second" in
+      playwright) kind="playwright" ;;
+      vitest) kind="vitest" ;;
+      jest) kind="jest" ;;
+      tsc) kind="tsc" ;;
+    esac
+    ;;
+  *)
+    # bun supports running package.json scripts directly: `bun --cwd apps/web test:e2e`
+    kind="$(classify_script "$first")"
+    ;;
+esac
+
+hstack_shim_run bun "$kind" "$SHIM_BIN_DIR" -- "$@"

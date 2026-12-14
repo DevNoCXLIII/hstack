@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_src="${BASH_SOURCE[0]}"
+SHIM_BIN_DIR="$(cd "$(dirname "$_src")" && pwd)"
+while [[ -L "$_src" ]]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+# shellcheck source=../lib/common.sh
+source "$(cd -P "$(dirname "$_src")" && pwd)/../lib/common.sh"
+
+hstack_shim_run jest jest "$SHIM_BIN_DIR" -- "$@"
