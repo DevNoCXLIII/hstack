@@ -104,7 +104,3 @@ Validate skills, frontmatter, links, line budgets, and 8-key config parity local
 - [Architecture](docs/ARCHITECTURE.md) — The 4-phase loop, GitHub Specs & tickets workflow, subagent-isolated execution, user controls, Evidence Report contract, and packaging.
 - [Calibration](docs/CALIBRATION.md) — Cross-agent dogfooding results, planted failure fixture scores, and honest harness gaps.
 - [AGENTS.md](AGENTS.md) — Repo invariants for contributors and agents working on `hstack` itself.
-
-## Status
-
-**Phase 4 Complete (Initial Calibration): Ready for External Dogfooding.** Tested live across Codex and Antigravity (`claude-sonnet-5-5`, `gemini-pro-orchestrator-neon`); Claude Code, Cursor, and OpenCode CLI passes remain unverified externally.
