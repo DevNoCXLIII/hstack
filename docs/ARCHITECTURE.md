@@ -156,11 +156,11 @@ verifiers:
 - **Git & remote boundary:** Never push branches, open PRs, comment on issues, or close issues without explicit user approval (or `post_evidence: auto` for evidence comments). Default local hygiene: one clean branch per ticket (or one Spec branch with one atomic commit per ticket).
 - **Trivial Fast-Path:** Do not trigger full `Align` pause and Critic ceremony on tiny, unambiguous, single-concern edits (e.g., typo/copy tweak, obvious 1-file fix with a clear repro). Use the full loop whenever changes affect user-facing behavior/UI, cross components, alter public APIs/schemas/state, carry ambiguous intent, or come from a ticket/Spec.
 
-### Project-Local Verifiers (`.hstack/verifiers/`) & Shell Shims (`shims/`)
+### Project-Local Verifiers (`.hstack/verifiers/`) & Shell Shims
 Repositories can drop plain executable scripts (`smoke.sh`, `verify-api.sh`) or concise Markdown check specs (`checkout-flows.md`) into `.hstack/verifiers/`.
 - Because verifiers are ordinary files and shell commands, **every coding agent with a terminal runs them identically** — no custom SDK or plugin hook required.
 - Verifiers encode durable repository invariants (*"CLI `--json` output stays valid JSON"*, *"all primary routes render without console errors"*, *"idempotency key prevents duplicate charge"*).
-- **Transparent `PATH` Shims (`shims/`):** Optional zero-dependency wrappers (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`) installed via `scripts/install.sh --shims` (or `--shims-only`). In non-interactive agent shells (non-TTY), they compact noisy test/build streams into pass/fail counts, duration, and focused failure diagnostics while preserving exact exit codes and saving the full raw log to disk. Interactive human terminals (TTY), structured-output flags (`--json`, `--reporter`, `--format`, `--list`, `--watch`, `--help`), non-test/build subcommands, and `HSTACK_RAW=1` pass through raw automatically (`HSTACK_SHIMS=1` forces compaction in a TTY).
+- **Transparent `PATH` Shims (`skills/hstack-setup/assets/shims/`):** Optional zero-dependency wrappers (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`) bundled inside `hstack-setup` so `hstack-setup` can install only the tools a repo needs via `scripts/install-shims.sh` (even when installed via `npx skills add`), or installed in bulk via `scripts/install.sh --shims`. In non-interactive agent shells (non-TTY), they compact noisy test/build streams into pass/fail counts, duration, and focused failure diagnostics while preserving exact exit codes and saving the full raw log to disk. Interactive human terminals (TTY), structured-output flags (`--json`, `--reporter`, `--format`, `--list`, `--watch`, `--help`), non-test/build subcommands, and `HSTACK_RAW=1` pass through raw automatically (`HSTACK_SHIMS=1` forces compaction in a TTY).
 
 ### Control via Visibility: The Evidence Report
 Every `hstack` and `hstack-verify` run ends with a compact, standardized **Evidence Report** so you never have to guess what was actually tested:
@@ -221,7 +221,9 @@ hstack/
 │   └── CALIBRATION.md               # Phase 4 cross-agent dogfooding & calibration results
 ├── skills/
 │   ├── hstack/                      # Full loop + domain reference lenses (ui, cli, api, systems)
-│   ├── hstack-setup/                # Repo onboarding & safe migration from mattpocock/skills
+│   ├── hstack-setup/                # Repo onboarding, upgrades, bundled shims & migration from mattpocock/skills
+│   │   ├── assets/shims/            # Transparent PATH shims (bin/ + lib/) bundled for npx skills
+│   │   └── scripts/install-shims.sh # Selective per-tool shim installer invoked by hstack-setup
 │   ├── hstack-spec/                 # Spec & vertical-slice GitHub ticket author (approval-gated)
 │   ├── hstack-align/                # Standalone "in your own words" alignment & contract skill (read-only)
 │   ├── hstack-verify/               # Standalone runtime verification + Evidence Report skill
@@ -229,9 +231,6 @@ hstack/
 ├── templates/
 │   └── .hstack/                     # Starter config.yaml, spec/ticket templates, AGENTS snippet
 │       └── verifiers/               # Sample smoke, CLI, API, and UI verifiers
-├── shims/
-│   ├── bin/                         # Transparent PATH shims (cargo, bun, playwright, pytest, tsc, etc.)
-│   └── lib/                         # Core bash dispatcher + stdlib Python output summarizer
 └── scripts/
     ├── install.sh                   # Zero-dependency copy/symlink installer + --init + --shims + --update/--update-all
     └── validate-skills.sh           # Spec linter (frontmatter, links, line budgets, config parity)

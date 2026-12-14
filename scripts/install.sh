@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SOURCE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 SKILLS_SRC="$SOURCE_ROOT/skills"
-SHIMS_SRC="$SOURCE_ROOT/shims"
+SHIMS_SRC="$SOURCE_ROOT/skills/hstack-setup/assets/shims"
 TEMPLATE_CONFIG="$SOURCE_ROOT/templates/.hstack/config.yaml"
 MANIFEST_FILE="${HSTACK_MANIFEST:-$HOME/.hstack/installed.list}"
 
