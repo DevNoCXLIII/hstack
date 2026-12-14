@@ -233,7 +233,7 @@ hstack/
 │   ├── bin/                         # Transparent PATH shims (cargo, bun, playwright, pytest, tsc, etc.)
 │   └── lib/                         # Core bash dispatcher + stdlib Python output summarizer
 └── scripts/
-    ├── install.sh                   # Zero-dependency copy/symlink installer + --init + --shims
+    ├── install.sh                   # Zero-dependency copy/symlink installer + --init + --shims + --update/--update-all
     └── validate-skills.sh           # Spec linter (frontmatter, links, line budgets, config parity)
 ```
 

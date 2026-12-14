@@ -4,56 +4,106 @@
 
 **An agent-agnostic, minimal-steering, high-trust verification and craft loop for all software.**
 
-Frontier coding models rarely fail because they need 50 step-by-step playbooks; they fail when they declare "done" from compilation alone without running, testing, and critically evaluating the real software in human hands. `hstack` holds the bar firm while leaving the model free to think.
+Frontier coding models rarely fail because they lack step-by-step playbooks; they fail when they declare "done" from compilation alone without running, testing, and critically evaluating the real software in human hands. `hstack` holds the verification and craft bar firm while leaving the model free to think.
 
-## Core Thesis
+## How It Works
 
-- **Reality-first verification:** Compilation is not proof. Agents must exercise the running UI, CLI, API, or library across happy paths and edge states and report concrete observed evidence.
-- **Timeless craft across all software:** Built on observable qualities distilled from enduring software (hierarchy, responsiveness, edge honesty, consumer-centric APIs, explicit invariants) rather than aesthetic clichés.
-- **Minimal steering, real human control:** Six composable skills (`hstack`, `hstack-setup`, `hstack-spec`, `hstack-align`, `hstack-verify`, `hstack-critique`), GitHub Issues specs & vertical-slice tickets, 8 clean dials (`gate`, `rigor`, `surfaces`, `concurrency`, `tracker`, `post_evidence`, `models`, `verifiers`) in `.hstack/config.yaml`, and pluggable `.hstack/verifiers/` scripts — one cohesive toolkit with zero vendor lock-in.
+```text
+  [Idea / Prompt / GitHub Spec & Tickets]  ◀── hstack-spec
+                       │
+                       ▼
+    1. Align ──(gate)──▶ 2. Build ──▶ 3. Verify ──▶ 4. Critique
+        ▲                                                 │
+        └──────── fix defects, edge gaps, or slop ────────┘
+```
 
-## What's Included
-
-- **Skills (`agentskills.io` `SKILL.md`):**
-  - [hstack](skills/hstack/SKILL.md) — Full `Align → Build → Verify → Critique` loop (freeform prompt, single ticket `#N`, or thin-coordinator Spec `#10`), with lazy-loaded lenses: [ui.md](skills/hstack/references/ui.md), [cli.md](skills/hstack/references/cli.md), [api.md](skills/hstack/references/api.md), [systems.md](skills/hstack/references/systems.md).
-  - [hstack-setup](skills/hstack-setup/SKILL.md) — Approval-gated repo onboarding (`models:` routing + verifiers) & safe migration from `mattpocock/skills` (keeps other skills untouched).
-  - [hstack-spec](skills/hstack-spec/SKILL.md) — Approval-gated Spec & vertical-slice ticket author (`hstack:spec` / `hstack:ticket`).
-  - [hstack-align](skills/hstack-align/SKILL.md) — Read-only `"In My Own Words"` comprehension & contract checkpoint.
-  - [hstack-verify](skills/hstack-verify/SKILL.md) — Standalone runtime verification and Evidence Report.
-  - [hstack-critique](skills/hstack-critique/SKILL.md) — Standalone skeptical craft & anti-slop review.
-- **Templates (`templates/.hstack/`):** [config.yaml](templates/.hstack/config.yaml), [spec-template.md](templates/.hstack/spec-template.md), [ticket-template.md](templates/.hstack/ticket-template.md), [AGENTS.snippet.md](templates/.hstack/AGENTS.snippet.md), plus sample [verifiers/](templates/.hstack/verifiers/) ([smoke.sh](templates/.hstack/verifiers/smoke.sh), [cli-check.sh](templates/.hstack/verifiers/cli-check.sh), [api-check.sh](templates/.hstack/verifiers/api-check.sh), [ui-checklist.md](templates/.hstack/verifiers/ui-checklist.md)).
-- **Shell Shims (`shims/`):** Transparent `PATH` shims for noisy test runners & builds (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`). Auto-compacts in non-interactive agent shells (pass/fail counts + failure diagnostics + full log path), passes through raw in interactive human terminals or with `HSTACK_RAW=1`.
-- **Scripts (`scripts/`):** [install.sh](scripts/install.sh) and [validate-skills.sh](scripts/validate-skills.sh).
-- **Repo Guidance:** [AGENTS.md](AGENTS.md).
+- **Reality-first verification:** Compilation is not proof. Agents run the live UI, CLI, API, or library across happy paths and edge states and close with a concrete **Evidence Report** (including any unverified gaps).
+- **Timeless craft, zero clichés:** Enforces observable qualities (hierarchy, responsiveness, edge honesty, consumer-centric APIs, explicit invariants) via lazy-loaded domain lenses—never hardcoded fonts, palettes, or frameworks.
+- **Minimal steering, real control:** Six open `agentskills.io` skills, 8 optional dials in `.hstack/config.yaml`, and plain shell verifiers in `.hstack/verifiers/`—portable across Claude Code, Codex, Cursor, Antigravity, OpenCode, and any shell-capable agent.
 
 ## Quick Start
 
-Install into any repository (supports `--target agents|antigravity|claude|cursor|codex|all|<path>`, `--dry-run`, `--mode symlink`, `--global`):
+### 1. Install `hstack`
+
+**Global symlink install *(recommended for personal machines)*:** installs skills across all agent directories plus transparent shell shims, and auto-tracks updates on `git pull`:
+
+```bash
+./scripts/install.sh --target all --global --mode symlink --shims
+export PATH="$HOME/.hstack/shims/bin:$PATH"   # add to ~/.bashrc or ~/.zshrc
+```
+
+**Per-repository install** *(supports `--target agents|antigravity|claude|cursor|codex|all|<path>`, `--mode copy|symlink`, `--dry-run`)*:
 
 ```bash
 ./scripts/install.sh --target agents --dest /path/to/repo --init --shims
 ```
 
-To install only the transparent shell shims globally and enable them for agent shells:
+**Via `npx skills`:**
 
 ```bash
-./scripts/install.sh --shims-only --global --mode symlink
-export PATH="$HOME/.hstack/shims/bin:$PATH"
+npx skills add <this-repo>
 ```
 
-Or install via standard `agentskills.io` tooling (`npx skills add <this-repo>`), then run `hstack-setup` inside your repository to configure `.hstack/config.yaml` and migrate safely off `mattpocock/skills`.
+### 2. Onboard a Repository
 
-Validate repository skills, links, and invariants locally or in CI:
+Open your coding agent inside any repository and run `hstack-setup`. It inspects your stack, proposes `.hstack/config.yaml`, `AGENTS.md`, starter verifiers, and `models:` routing—and safely migrates off `mattpocock/skills` if present (always approval-gated, leaving unrelated skills untouched).
+
+## Daily Usage
+
+Invoke the full loop or pull any single lever in your prompt (override any config dial inline, e.g. *"use hstack rigor=strict, gate=auto"*):
+
+```text
+hstack                  # Full loop on a freeform task
+hstack #42              # Pick up a single GitHub ticket with parent Spec context
+hstack #10              # Run a multi-ticket Spec via fresh subagents + Spec-end Evaluator
+hstack-spec             # Shape an idea into a GitHub Spec & vertical-slice tickets
+```
+
+### Composable Skills
+
+| Skill | Purpose |
+| :--- | :--- |
+| [hstack](skills/hstack/SKILL.md) | Full `Align → Build → Verify → Critique` loop (freeform, single ticket `#N`, or thin-coordinator Spec `#10` with tiered verification). Lazy-loads lenses: [ui.md](skills/hstack/references/ui.md), [cli.md](skills/hstack/references/cli.md), [api.md](skills/hstack/references/api.md), [systems.md](skills/hstack/references/systems.md). |
+| [hstack-setup](skills/hstack-setup/SKILL.md) | Approval-gated repo onboarding, existing-repo config upgrades, `models:` routing, and safe migration from `mattpocock/skills`. |
+| [hstack-spec](skills/hstack-spec/SKILL.md) | Approval-gated Spec (`hstack:spec`) & vertical-slice ticket (`hstack:ticket`) author. |
+| [hstack-align](skills/hstack-align/SKILL.md) | Read-only `"In My Own Words"` comprehension and acceptance contract checkpoint. |
+| [hstack-verify](skills/hstack-verify/SKILL.md) | Standalone runtime verification and Evidence Report. |
+| [hstack-critique](skills/hstack-critique/SKILL.md) | Standalone skeptical craft and anti-slop review. |
+
+## Configuration, Verifiers & Shell Shims
+
+- **Zero-config defaults, 8 explicit dials:** [templates/.hstack/config.yaml](templates/.hstack/config.yaml) exposes `gate`, `rigor`, `surfaces`, `concurrency`, `tracker`, `post_evidence`, `models`, and `verifiers`. Also included: [spec-template.md](templates/.hstack/spec-template.md), [ticket-template.md](templates/.hstack/ticket-template.md), and [AGENTS.snippet.md](templates/.hstack/AGENTS.snippet.md).
+- **Project-local verifiers:** Drop plain scripts or check specs into `.hstack/verifiers/` so every agent verifies the same invariants (samples: [smoke.sh](templates/.hstack/verifiers/smoke.sh), [cli-check.sh](templates/.hstack/verifiers/cli-check.sh), [api-check.sh](templates/.hstack/verifiers/api-check.sh), [ui-checklist.md](templates/.hstack/verifiers/ui-checklist.md)).
+- **Transparent shell shims (`shims/`):** Optional `PATH` wrappers for noisy test/build tools (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`). In non-interactive agent shells they compact output into pass/fail counts, duration, failure diagnostics, and the full log path while preserving exact exit codes. Interactive human terminals and `HSTACK_RAW=1` pass through raw automatically.
+
+## Updating `hstack`
+
+Every [install.sh](scripts/install.sh) install is recorded in `~/.hstack/installed.list`. To pull the latest changes and roll out updated skills and shims to global config and every recorded repo (never overwriting `.hstack/config.yaml`):
+
+```bash
+./scripts/install.sh --pull --update-all          # add --dry-run to preview first
+```
+
+Or update a single target directly:
+
+```bash
+./scripts/install.sh --pull --update --target all --global --shims
+```
+
+When a release adds new `.hstack/config.yaml` keys or `AGENTS.md` guidance, run `hstack-setup` inside an existing repository to review and apply only the minimal diff. Teammates using `npx skills` can run `npx skills update`.
+
+## Validation & Documentation
+
+Validate skills, frontmatter, links, line budgets, and 8-key config parity locally or in CI:
 
 ```bash
 ./scripts/validate-skills.sh
 ```
 
-## Documentation
-
-- [Philosophy](docs/PHILOSOPHY.md) — Why `hstack` exists, the five universal laws of premium software, earned retention vs. dark patterns, vertical slicing for teams/agents, and domain craft lenses across UI, CLI, API, and systems.
-- [Architecture](docs/ARCHITECTURE.md) — The `Align → Build → Verify → Critique` loop, GitHub Specs & Vertical-Slice Tickets team workflow, subagent-isolated spec execution, user control model, Evidence Report contract, `AGENTS.md` / `SKILL.md` packaging, and roadmap.
-- [Calibration](docs/CALIBRATION.md) — Phase 4 cross-agent dogfooding results, planted failure fixture scores, honest harness gaps, and calibrations applied.
+- [Philosophy](docs/PHILOSOPHY.md) — Why `hstack` exists, the five universal laws of premium software, earned retention, vertical slicing, and domain craft lenses.
+- [Architecture](docs/ARCHITECTURE.md) — The 4-phase loop, GitHub Specs & tickets workflow, subagent-isolated execution, user controls, Evidence Report contract, and packaging.
+- [Calibration](docs/CALIBRATION.md) — Cross-agent dogfooding results, planted failure fixture scores, and honest harness gaps.
+- [AGENTS.md](AGENTS.md) — Repo invariants for contributors and agents working on `hstack` itself.
 
 ## Status
 
