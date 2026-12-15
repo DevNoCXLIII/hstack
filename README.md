@@ -2,7 +2,18 @@
 
 # hstack
 
-Six portable skills for coding agents. Questions get short answers grounded in your repo. Changes get tested against the running software, with a clear record of what passed, failed, or went untested.
+**Save tokens on noisy logs and time on repeated checks.** Six portable skills help coding agents verify changes against running software and report what passed, failed, or went untested.
+
+## Why hstack exists
+
+Modern coding models can choose their own tools and implementation strategy. Steering every step with dozens of rigid playbooks eats up context and leaves less room for judgment. An agent can follow every instruction, get a green build, and still ship a broken checkout.
+
+**Set the bar for quality. Let the model choose how to reach it.** With hstack, you agree on what success looks like. The agent then has to show that the running software meets that standard, including when things go wrong.
+
+## Where you save
+
+- **Tokens** — Agents load only the review guidance relevant to the task. Optional shell shims condense build and test output. In a sample run of 100 passing Rust tests, the agent saw **1 summary line instead of 108 lines**. The full log stayed on disk.
+- **Time** — Questions skip the build loop. A typo gets a targeted check. With subagents at default settings, a five-ticket spec gets five focused checks and **one full end-to-end run** after integration. Failures trigger targeted rechecks.
 
 ## Get started
 
@@ -41,7 +52,7 @@ After setup, agents that read `AGENTS.md` route requests by intent. No skill pre
 | “Remove this flag and update the help text.” | **In My Own Words** gives the goal and testable outcomes. **Results** reports the changes, checks, and gaps. |
 | “Review the installer for data loss.” | **Findings** lists risks by impact, with evidence and suggested fixes. |
 
-Every create, update, or delete request goes through [hstack](skills/hstack/SKILL.md). Tiny edits get a targeted check and brief results. For larger changes, the default loop is **Align → Build → Verify → Critique**, with a pause after alignment. The agent runs project checks, exercises edge cases, and verifies fixes.
+Every create, update, or delete request goes through [hstack](skills/hstack/SKILL.md). For non-trivial changes, the default loop is **Align → Build → Verify → Critique**, with a pause after alignment.
 
 ## Choose a skill
 
@@ -58,7 +69,7 @@ Every create, update, or delete request goes through [hstack](skills/hstack/SKIL
 
 Override defaults inline, for example `hstack #42 gate=auto rigor=strict`. The [optional config](templates/.hstack/config.yaml) controls approval gates, verification depth, surfaces, concurrency, tracking, evidence posting, models, and [project checks](templates/.hstack/verifiers/).
 
-Optional shell shims shorten noisy build and test logs while preserving exit codes and full logs. Use `HSTACK_RAW=1` for raw output.
+Enable shell shims during `hstack-setup`. They preserve exit codes and show failure details. Use `HSTACK_RAW=1` for raw output.
 
 ## Contributing
 
