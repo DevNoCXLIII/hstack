@@ -20,4 +20,4 @@ Evaluate observable quality and user feel — never prescribe a specific font, c
 ## Verification Protocol
 
 - **When UI/browser automation is available:** Boot or open the running app, drive key user flows end-to-end (clicks, form submissions, keyboard navigation), trigger empty/error/loading/overflow states, resize to desktop and narrow/mobile widths, and inspect console/runtime errors plus visual alignment.
-- **When terminal-only (no visual runner):** Run DOM, component, accessibility, and build/render tests directly; inspect computed layout/state logic where testable; and explicitly report visual/layout inspection under **Unverified / Gaps** rather than claiming visual sign-off.
+- **When terminal-only (no visual runner):** Run DOM, component, accessibility, and build/render tests directly; inspect computed layout/state logic where testable; and explicitly report visual/layout inspection under **Unverified** rather than claiming visual sign-off.

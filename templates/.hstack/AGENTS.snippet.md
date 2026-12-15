@@ -1,8 +1,7 @@
 ## Workflow (`hstack`)
 
-- Use `hstack` skills as the team's shared engineering loop (`hstack`, `hstack-setup`, `hstack-spec`, `hstack-align`, `hstack-verify`, `hstack-critique`).
-- Respect `.hstack/config.yaml` (if present) and run `.hstack/verifiers/` before claiming any change is done.
-- For non-trivial changes, align in plain words first, verify against the running artifact (never compilation alone), and report concrete observed evidence plus any unverified gaps.
-- For parent Specs (`#N`), coordinate vertically sliced child tickets in fresh subagent contexts rather than accumulating multiple tickets in one session.
-- Never push branches, open PRs, or post/close GitHub issues without explicit approval (unless `post_evidence: auto`).
-- Keep responses concise and high-signal: direct answers, short bullets, concrete file/command evidence, zero filler or throat-clearing.
+- Route every request to create, update, or delete repo content through `hstack`, including docs, tiny fixes, and questions that also request edits. Use its fast path when eligible.
+- For inquiries, stay read-only and skip the build loop. Lead with **Answer**, cite the relevant file or symbol, and flag uncertainty. For reviews, use **Findings** with the highest-impact issue first.
+- Follow `.hstack/config.yaml` when present. For non-trivial changes, start with **In My Own Words** and testable outcomes. Run project checks in `.hstack/verifiers/` and exercise the changed behavior. Close with **Results**, observed evidence, and any gaps.
+- Coordinate parent Specs in fresh ticket contexts. Require approval for pushes, PRs, and issue changes. `post_evidence: auto` covers evidence comments only.
+- Keep replies short. Omit empty sections and use tables for comparisons or multiple checks when helpful.

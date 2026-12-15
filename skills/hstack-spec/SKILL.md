@@ -43,7 +43,7 @@ Turn ambiguous ideas into crisp, cold-start-ready Specs and vertical-slice ticke
 
 ## 5. Mandatory Approval Gate Before Publishing
 
-- Present the complete draft Spec summary, proposed vertical-slice ticket breakdown, `Blocked by` dependency graph, and target tracker (`github` vs. `.hstack/tickets/`).
+- Start with **In My Own Words** for the goal, rationale, and material scope decisions. Include the draft Spec summary and target tracker. Show proposed tickets and `Blocked by` dependencies in a compact table when helpful.
 - **Stop and wait for explicit user approval** before running `gh issue create`, `gh issue edit`, or writing ticket files.
 
 ## 6. Publish & Link
@@ -52,4 +52,4 @@ Turn ambiguous ideas into crisp, cold-start-ready Specs and vertical-slice ticke
   1. Create the Parent Spec first (with a placeholder ticket list) so `#<spec>` exists.
   2. Create child tickets in dependency order referencing `Parent Spec: #<spec>` and real `Blocked by: #<dep>` IDs.
   3. Update the Parent Spec once with the created `#N` child links, applying `hstack:spec` / `hstack:ticket` labels gracefully where permitted.
-- Output clickable issue URLs (or `.hstack/tickets/` file paths) and explicitly highlight which tickets are **ready** on the frontier vs. **blocked** so teammates can immediately run `hstack #<ticket>` or `hstack #<spec>`.
+- Under **Results**, link the published issues or local files, distinguish ready and blocked tickets, and flag any publication or linking gaps. Skip the draft recap.

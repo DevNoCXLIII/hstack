@@ -17,6 +17,7 @@ Validate hstack repository compliance against agentskills.io and repo invariants
   - Relative Markdown links and <img> sources resolve on disk
   - Zero vendor-locked API names or stale removed config keys
   - Canonical 8-key .hstack/config.yaml parity with docs/ARCHITECTURE.md
+  - Bundled hstack-setup workflow matches the AGENTS.md snippet
 
 Options:
   --root <dir>   Repository root to validate (default: repo containing this script)
@@ -434,6 +435,20 @@ else:
                 errors.append(f"{arch_rel}: YAML block error: {arch_err}")
             elif arch_keys != EXPECTED_KEYS:
                 errors.append(f"{arch_rel}: YAML keys {sorted(arch_keys)} != expected {sorted(EXPECTED_KEYS)}")
+
+# 6. Installed skills travel without the repository's templates directory.
+snippet_rel = "templates/.hstack/AGENTS.snippet.md"
+setup_rel = "skills/hstack-setup/SKILL.md"
+if not os.path.isfile(os.path.join(root, snippet_rel)):
+    errors.append(f"Missing {snippet_rel}")
+elif not os.path.isfile(os.path.join(root, setup_rel)):
+    errors.append(f"Missing {setup_rel}")
+else:
+    snippet = read_utf8(os.path.join(root, snippet_rel), snippet_rel, errors)
+    setup = read_utf8(os.path.join(root, setup_rel), setup_rel, errors)
+    if snippet is not None and setup is not None:
+        if not snippet.strip() or f"```markdown\n{snippet.strip()}\n```" not in setup:
+            errors.append(f"{setup_rel}: bundled workflow must match {snippet_rel}")
 
 ok = len(errors) == 0
 

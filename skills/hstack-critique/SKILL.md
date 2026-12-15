@@ -28,13 +28,8 @@ Evaluate work like an uncompromising user and senior reviewer — never grade yo
 - **Blockers (always `NEEDS FIX`):** functional defects, unmet contract criteria, **self-declared `PASS` from a builder/worker without runtime evidence**, unintended data loss or destructive overwrites, security/boundary leaks (missing validation/auth, secret or stack-trace exposure), false-positive checks, or missing core states.
 - **Craft Polish (`PASS` allowed when zero Blockers):** hierarchy, ergonomics, error clarity, or simplification improvements.
 
-## 4. Report Format
+## 4. Report format
 
-Be concrete — cite exact file paths, symbols, commands, or observed runtime states. Omit empty sections. When paired with `hstack-verify`, fold Critique findings (`Critic Notes` + verdict) into the Evidence Report instead of duplicating report blocks.
+**Findings** — Give the verdict (`PASS` or `NEEDS FIX`). List blockers first by impact, then worthwhile polish. For each, cite a file, symbol, or observed behavior, explain the consequence, and suggest a concrete fix. Review only unless changes were requested.
 
-```markdown
-### Critique (`PASS` | `NEEDS FIX`)
-- **Blockers:** `<defects, unmet contract criteria, false-done claims, missing edge states, or silent failure paths>`
-- **Craft Polish:** `<high-value improvements to hierarchy, ergonomics, error clarity, or code simplicity>`
-- **Intentional Trade-offs:** `<accepted constraints or scope boundaries that do not block shipping>`
-```
+If no issues surfaced, state what you checked. Include material trade-offs and any **Unverified** areas. Use short bullets or a comparison table and omit empty sections. When paired with verification, fold the verdict and findings into **Results** once.

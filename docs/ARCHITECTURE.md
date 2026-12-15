@@ -23,7 +23,21 @@
 
 ---
 
-## 2. The High-Trust Loop
+## 2. Request routing and the change loop
+
+Route by the outcome the user wants. Inspect only the relevant sources for questions. Stop after answering, without edits, an alignment gate, or a verification run. An issue number alone in a question does not authorize implementation.
+
+| Request | Route |
+| --- | --- |
+| “How can I delete the old command?” | Explain the steps and consequences. Leave the repo untouched. |
+| “Create a test”, “Update the docs”, “Delete the old command” | Enter `hstack` even for tiny changes. Decide fast-path eligibility inside the skill. |
+| “Why is the test failing? Fix it.” | Run one change loop and include the cause in the reply. |
+| “Review #42 for regressions” | Report findings without applying fixes. |
+| “Implement #42” | Load the ticket or parent Spec and follow its execution mode. |
+
+Honor the scope and approval rules of explicitly requested standalone skills. If the request leaves it unclear whether to edit, clarify before writing.
+
+### Change loop
 
 `hstack` enforces a four-phase loop — **`Align → Build → Verify → Critique`** — driven either from a freeform prompt or directly from a **GitHub Issue (`#N`)** shaped via `hstack-spec`:
 
@@ -63,20 +77,25 @@ Invoke the full loop or pull a single lever whenever you want tighter control:
 | `hstack-verify` | Runs `.hstack/verifiers/` plus live runtime/UI/CLI/API checks on existing code and emits an Evidence Report. | After manual edits, PR review, or when an agent claims "done" without proof. |
 | `hstack-critique` | Skeptical review against [Philosophy](PHILOSOPHY.md) and active domain craft lenses; catches slop, missing states, and weak ergonomics. | As a final taste/craft gate before merging or shipping. |
 
-### Control via Early Alignment: "In My Own Words"
-Before touching code on non-trivial requests (or standalone via `hstack-align`), the agent proves comprehension rather than guessing silently:
+### Reply format
 
-```markdown
-### In My Own Words
-- **Goal:** What you want achieved and why (plain English, never copying prompt wording).
-- **Assumptions & Non-Goals:** Key assumptions being made and what is explicitly out of scope.
-- **Open Questions:** Only material ambiguities that would change the result (omitted if none).
+Use one bold lead-in for the current phase. Lead with the point, omit empty fields, and use short bullets for independent facts. Use a table when comparing options or reporting several checks. These are examples of separate replies.
 
-### Acceptance Contract *(included when proceeding to build)*
-- Testable user-facing outcomes, key edge states, and active surfaces (`ui`, `cli`, `api`, `library`, `systems`).
-```
+> **In My Own Words** — Users need to preview an install without changing their workspace. The normal install should keep its current behavior.
+>
+> **Acceptance Contract** — The CLI lists planned writes on a dry run, leaves the destination and manifest untouched, and still installs without the flag.
 
-When invoked purely to check understanding on a rough idea, bug thread, or sprawling prompt, `hstack-align` stops after **In My Own Words** without forcing a premature implementation contract.
+Include material assumptions, exclusions, and decision-changing questions. Omit the contract when `hstack-align` only checks understanding.
+
+> **Answer** — The default is `gate: align` in [the main skill](../skills/hstack/SKILL.md). It pauses before non-trivial edits. An inline override applies to one run.
+
+Cite the relevant source or observed output. Say when the available evidence leaves an important question open.
+
+> **Results** — Added an install preview. `PASS` — the dry run listed six skills and wrote no files. `PASS` — a normal install copied all six and recorded the destination.
+
+> **Findings** — `NEEDS FIX` — the preview wrote the install manifest in an empty test home. Skip manifest writes in dry-run mode.
+
+Use **Findings** for a standalone review. Order issues by impact, give evidence and a concrete fix, and state the scope and gaps if nothing surfaced. Merge review notes into **Results** when reporting verified changes.
 
 ### Team Workflow: GitHub Specs & Vertical-Slice Tickets
 Teams use `hstack` end-to-end without juggling separate planning plugins:
@@ -104,7 +123,7 @@ Executing a multi-ticket Spec in one long conversation degrades context and comp
   *(Orchestrating everything flat from the parent eliminates builder bias, cuts `N-1` redundant full-suite/Critic passes, and works on every subagent-capable harness without requiring nested subagents.)*
 - **Sequential Default, Isolated Parallel Frontier:** By default (`concurrency: 1`), ready tickets execute sequentially in fresh subagents to prevent workspace collisions. Parallel execution (`concurrency > 1`) activates only when the user opts in **and** the host provides isolated workspaces/worktrees per worker; the parent integrates clean merges and runs a quick post-merge build/touched-test check before unlocking the next frontier.
 - **Unified Pacing via `gate`:** `gate: align` confirms each ready frontier before dispatch; `gate: checkpoint` confirms each ticket and before final handoff; `gate: auto` runs the DAG end-to-end unless blocked or drifted.
-- **Model Routing (`models:`):** `models.worker` and `models.critic` accept a single value or an **ordered preference/fallback list** of portable hints (`inherit`, `fast`, `strong`, `cross-provider`) and/or `<provider/model>` pins. If the host exposes a sanctioned usage/quota check, prefer the first eligible entry with headroom; on rate-limit, quota, or capacity errors, advance to the next **user-approved** entry and record the switch in the Evidence Report. Portable hints degrade cleanly to `inherit` on single-model hosts (logged under **Unverified / Gaps** when `rigor: strict`); unlisted models are never silently substituted — if every entry in the list is unavailable or exhausted, stop and ask the user.
+- **Model Routing (`models:`):** `models.worker` and `models.critic` accept a single value or an **ordered preference/fallback list** of portable hints (`inherit`, `fast`, `strong`, `cross-provider`) and/or `<provider/model>` pins. If the host exposes a sanctioned usage/quota check, prefer the first eligible entry with headroom; on rate-limit, quota, or capacity errors, advance to the next **user-approved** entry and record the switch in the Evidence Report. Portable hints degrade cleanly to `inherit` on single-model hosts (logged under **Unverified** when `rigor: strict`); unlisted models are never silently substituted — if every entry in the list is unavailable or exhausted, stop and ask the user.
 
 ### Control Dials (`.hstack/config.yaml` + Inline Overrides)
 `hstack` requires **zero config** to start — sensible defaults apply automatically. When you want repository-wide defaults, add `.hstack/config.yaml`, and override any dial inline in a prompt (e.g., *"use hstack strict, gate=checkpoint"* or *"gate=auto"*). GitHub convention defaults use labels `hstack:spec` and `hstack:ticket`.
@@ -162,20 +181,20 @@ Repositories can drop plain executable scripts (`smoke.sh`, `verify-api.sh`) or 
 - Verifiers encode durable repository invariants (*"CLI `--json` output stays valid JSON"*, *"all primary routes render without console errors"*, *"idempotency key prevents duplicate charge"*).
 - **Transparent `PATH` Shims (`skills/hstack-setup/assets/shims/`):** Optional zero-dependency wrappers (`cargo`, `bun`, `bunx`, `playwright`, `vitest`, `jest`, `pytest`, `go`, `tsc`, `vite`, `npm`, `pnpm`) bundled inside `hstack-setup` so `hstack-setup` can install only the tools a repo needs via `scripts/install-shims.sh` (even when installed via `npx skills add`), or installed in bulk via `scripts/install.sh --shims`. In non-interactive agent shells (non-TTY), they compact noisy test/build streams into pass/fail counts, duration, and focused failure diagnostics while preserving exact exit codes and saving the full raw log to disk. Interactive human terminals (TTY), structured-output flags (`--json`, `--reporter`, `--format`, `--list`, `--watch`, `--help`), non-test/build subcommands, and `HSTACK_RAW=1` pass through raw automatically (`HSTACK_SHIMS=1` forces compaction in a TTY).
 
-### Control via Visibility: The Evidence Report
-Every `hstack` and `hstack-verify` run ends with a compact, standardized **Evidence Report** so you never have to guess what was actually tested:
+### Evidence Report
 
-- **Contract Results:** Each contract criterion marked `PASS` or `FAIL` with the exact observed proof (command output, exit code, HTTP payload, or inspected UI state).
-- **Edge States Checked:** Concrete non-happy-path conditions exercised (empty inputs, malformed payloads, narrow viewport, concurrent/retry path, etc.).
-- **Critic Notes:** Rough edges or missing states caught and fixed during Critique, plus any intentional trade-offs.
-- **Unverified / Gaps:** Mandatory honest disclosure of anything that could not be executed or observed (e.g., no browser automation in current harness, external API credentials absent).
+Use **Results** for changes and verification, including one consolidated report per parent Spec. State the outcome, then give the minimum evidence needed to assess each criterion.
+
+- Mark each executed criterion `PASS` or `FAIL` with observed proof such as an exit code, response, or UI state. Include edge cases and their outcomes.
+- Mark skipped or blocked checks **Unverified** and explain why. Never count them as passing.
+- Fold in consequential review findings, fixes, and trade-offs. Avoid duplicate reports or raw logs.
 
 ---
 
 ## 4. Agent-Agnostic Packaging & Open Standards
 
 ### Thin `AGENTS.md` Entry Point
-A repository using `hstack` keeps its root `AGENTS.md` to a handful of lines: pointing the agent to `.hstack/config.yaml` (if present), `.hstack/verifiers/`, and the `hstack` loop expectations for non-trivial changes. No multi-thousand-token system prompt injected on every trivial edit.
+The [workflow snippet](../templates/.hstack/AGENTS.snippet.md) gives agents the routing and reply rules without loading the full skill for inquiries. `hstack-setup` proposes these rules for new and existing repositories. The [root instructions](../AGENTS.md) route changes to the local skill when working on hstack itself.
 
 ### Open Agent Skills (`agentskills.io` `SKILL.md` Standard)
 Each of the 6 skills follows the open `agentskills.io` layout for progressive disclosure:
@@ -198,7 +217,7 @@ Agents differ in available tools (shell only vs. browser/MCP vs. subagents). `hs
 | :--- | :--- | :--- |
 | **Full** *(e.g., IDE/desktop harness with subagents + browser)* | Shell + UI/browser automation + subagents | Executes live UI/runtime interaction; on multi-ticket Specs, dispatches a fresh **Worker Subagent** per ticket (scoped proof under `fast`/`standard`, using isolated worktrees when `concurrency > 1`) plus a fresh Spec-end **Evaluator Subagent** (and per-ticket Critic under `strict`) flat from the parent, honoring `models.worker` and `models.critic` when the host supports model/provider routing. |
 | **Mid** *(browser/MCP capable, single-agent)* | Shell + UI/browser automation | Executes live UI/runtime interaction and structured self-critique; on multi-ticket Specs, displays the ready frontier, runs **one** selected ticket cleanly, and prompts for a fresh session before starting the next ticket to prevent context rot. |
-| **Minimal** *(terminal-only, single-agent)* | Shell + test/CLI/HTTP tools | Runs build, test suites, CLI binaries, HTTP endpoints, DOM/accessibility assertions, and `.hstack/verifiers/` plus self-critique; logs visual gaps under **Unverified / Gaps**; on multi-ticket Specs, executes **one** selected ticket per session and prompts for a fresh session before the next. |
+| **Minimal** *(terminal-only, single-agent)* | Shell + test/CLI/HTTP tools | Runs build, test suites, CLI binaries, HTTP endpoints, DOM/accessibility assertions, and `.hstack/verifiers/` plus self-critique; logs visual gaps under **Unverified**; on multi-ticket Specs, executes **one** selected ticket per session and prompts for a fresh session before the next. |
 
 **Issue Tracker Portability:** GitHub specs and tickets run through the standard `gh` CLI (zero vendor lock-in). When `gh` is unavailable, unauthenticated, or `tracker: local` is configured, `hstack-spec` and `hstack` read and write plain Markdown files in `.hstack/tickets/`.
 

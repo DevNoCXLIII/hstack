@@ -2,6 +2,12 @@
 
 An agent-agnostic, minimal-steering, high-trust verification and craft loop for all software. Read [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing skills, templates, or docs.
 
+## Requests and replies
+
+- Route every request to create, update, or delete repo content through the [local hstack skill](skills/hstack/SKILL.md), including docs, tiny fixes, and questions that also request edits. Use **In My Own Words** for non-trivial work. Close with **Results** and proof, including on the fast path.
+- For inquiries, inspect only what you need and stay read-only. Lead with **Answer**, cite the relevant file or symbol, and flag uncertainty. For reviews, use **Findings** with the highest-impact issue first. Skip the build loop.
+- Keep replies short. Omit empty sections and use a table only when it makes a comparison easier.
+
 ## Invariants
 
 - **`agentskills.io` compliance:** Every directory under `skills/<name>/` must contain `SKILL.md` with YAML frontmatter where `name` matches `<name>` (`<= 64` chars, lowercase `[a-z0-9-]`) and `description` is concise (`<= 1024` chars) with clear triggers.

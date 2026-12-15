@@ -13,24 +13,10 @@ Verify you and the user share the exact same mental model before writing a singl
 - **No parroting:** Never copy or lightly reword the user's prompt verbatim. Synthesize the underlying intent in clear, direct prose.
 - **Check reality first:** Briefly inspect referenced files or GitHub issue `#N` (when mentioned) so assumptions match the actual codebase rather than guesses.
 
-## Output Shape
+## Reply format
 
-```markdown
-### In My Own Words
-- **Goal:** What needs to be true when this succeeds and why it matters.
-- **Problem & Context:** The root issue or constraint observed in the codebase/request.
-- **Assumptions & Non-Goals:** Explicit working assumptions and what is deliberately out of scope.
-- **Open Questions:** Only material ambiguities that would change the design or outcome. *(Omit this line if none.)*
-```
+**In My Own Words** — State the outcome and why it matters in one or two sentences. Include relevant context, material assumptions, and non-goals only where they affect scope. Ask only questions that could change the outcome.
 
-### When Proceeding Toward Implementation
-Append a concise **Acceptance Contract** when the user intends to build next (omit when invoked purely to verify comprehension of a rough idea, spec, or bug thread):
+**Acceptance Contract** — Include this only when preparing to build. List observable outcomes, key edge cases, and affected surfaces in short bullets. Use a table if it makes comparisons clearer.
 
-```markdown
-### Acceptance Contract
-- **Outcomes:** 2–5 testable, observable user/caller behaviors.
-- **Edge States:** Key non-happy paths to handle (empty, error, invalid input, narrow width, retries, bounds).
-- **Active Surfaces:** Relevant craft lenses (`ui`, `cli`, `api`, `library`, `systems`).
-```
-
-End by asking the user to confirm alignment or correct any assumption before any build step begins.
+Omit empty fields. Invite confirmation or corrections and stop without editing.

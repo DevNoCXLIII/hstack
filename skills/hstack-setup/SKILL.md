@@ -24,7 +24,7 @@ Gather facts before proposing any file edits or deletions:
 
 ## 2. Present Setup & Migration Plan (Mandatory Approval Gate)
 
-**Keep replies concise and scannable** (short bullets/tables, zero filler or preamble). Stop and wait for explicit user approval before writing, editing, or deleting anything:
+Start with **In My Own Words** for the goal and material assumptions. Give the proposed changes and checks as a short **Acceptance Contract**. Use bullets or a table for choices. Stop and wait for explicit user approval before writing, editing, or deleting anything:
 
 - **Proposed `.hstack/config.yaml`:** Use the canonical 8 keys pre-filled from the repo:
   - `gate: align`, `rigor: standard`, inferred `surfaces`, `concurrency: 1`, `tracker` (`github` | `local`), `post_evidence: prompt`, `models`, and inferred `verifiers`.
@@ -32,7 +32,7 @@ Gather facts before proposing any file edits or deletions:
   1. **Portable team defaults *(recommended)*:** `worker: [inherit, fast]`, `critic: [cross-provider, inherit]` (uses a different enabled provider/model family for Critique when supported; falls back cleanly to `inherit` on single-provider hosts).
   2. **Same model everywhere:** `worker: [inherit]`, `critic: [inherit]`.
   3. **Custom ordered fallback list** from discovered `<provider/model>` options (e.g., `[providerA/modelX, providerB/modelY, inherit]`), noting pinned IDs may differ across teammates' harnesses.
-- **Proposed `AGENTS.md` update:** Show the thin `hstack` workflow snippet to add (including a **concise-answers rule**: direct, high-signal replies with zero filler; replacing Matt Pocock setup instructions if found while keeping all unrelated project rules intact).
+- **Proposed `AGENTS.md` update** — Show the workflow snippet below for new installs. For upgrades, patch the existing block in place. Replace obsolete Matt Pocock instructions and preserve unrelated rules.
 - **Optional comment-banning lint rule:** Offer banning non-directive code comments via the repo's detected linter (e.g., an ESLint comment-ban rule in flat/legacy config, or language-native equivalent; if the repo's linter lacks comment-banning support, offer a lightweight script under `.hstack/verifiers/` wired into `verifiers:`). Always exempt required directives (shebangs, license/SPDX headers, compiler/type/linter pragmas) and ask whether to enforce across **all source files** or **changed lines only** (`git diff`) for legacy repos.
 - **Transparent shell shims (recommended for noisy test/build tools):** If matching shims for the detected stack are not yet installed in `.hstack/shims/bin` or `~/.hstack/shims/bin` (or need upgrading), propose installing only the repo's needed tools via the bundled `scripts/install-shims.sh` (located next to this `SKILL.md`): e.g. `bash <skill-dir>/scripts/install-shims.sh --dest <repo> --tools <detected-list> --update` (or `--global` if the user prefers shared `~/.hstack/shims`), plus adding `.hstack/shims/bin` (or `~/.hstack/shims/bin`) to `PATH` and noting `.hstack/shims/` in `.gitignore` if repo-local.
 - **Optional extras:** Propose a starter `.hstack/verifiers/` script if missing, creating `hstack:spec` / `hstack:ticket` GitHub labels via `gh` when `tracker: github`, and — for web-UI repos (`ui` surface) — optionally adding `npx impeccable detect <src-dir>` to `verifiers:` for deterministic anti-slop checks (opt-in, never required).
@@ -48,4 +48,16 @@ Execute only what the user approved:
 2. If shims were approved, run the bundled `scripts/install-shims.sh` with only the approved `--tools` (using `--update` when upgrading) and confirm the installed shim binaries are executable.
 3. Migrate useful Matt Pocock prose/settings first, then delete only the explicitly approved `docs/agents/` files and Matt skill directories.
 4. Optionally create `hstack:spec` and `hstack:ticket` GitHub labels if approved (warn without failing if repo permissions forbid).
-5. **Verify:** Parse `.hstack/config.yaml` cleanly, run the linter/comment-ban check, installed shims (if any), and any created verifier script end-to-end, confirm unrelated skills and docs remain intact, and summarize exact paths created, migrated, removed, and kept concisely.
+5. **Verify:** Parse `.hstack/config.yaml` cleanly, run the linter/comment-ban check, installed shims (if any), and any created verifier script end-to-end, confirm unrelated skills and docs remain intact, and report **Results** with affected paths, what was preserved, observed checks, and any gaps.
+
+## Workflow snippet
+
+```markdown
+## Workflow (`hstack`)
+
+- Route every request to create, update, or delete repo content through `hstack`, including docs, tiny fixes, and questions that also request edits. Use its fast path when eligible.
+- For inquiries, stay read-only and skip the build loop. Lead with **Answer**, cite the relevant file or symbol, and flag uncertainty. For reviews, use **Findings** with the highest-impact issue first.
+- Follow `.hstack/config.yaml` when present. For non-trivial changes, start with **In My Own Words** and testable outcomes. Run project checks in `.hstack/verifiers/` and exercise the changed behavior. Close with **Results**, observed evidence, and any gaps.
+- Coordinate parent Specs in fresh ticket contexts. Require approval for pushes, PRs, and issue changes. `post_evidence: auto` covers evidence comments only.
+- Keep replies short. Omit empty sections and use tables for comparisons or multiple checks when helpful.
+```
