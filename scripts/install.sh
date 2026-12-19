@@ -5,6 +5,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SOURCE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 SKILLS_SRC="$SOURCE_ROOT/skills"
 SHIMS_SRC="$SOURCE_ROOT/skills/hstack-setup/assets/shims"
+PLUGIN_INSTALLER="$SOURCE_ROOT/skills/hstack-setup/scripts/install-antigravity-plugin.sh"
+AGENTS_SNIPPET="$SOURCE_ROOT/templates/.hstack/AGENTS.snippet.md"
 TEMPLATE_CONFIG="$SOURCE_ROOT/templates/.hstack/config.yaml"
 MANIFEST_FILE="${HSTACK_MANIFEST:-$HOME/.hstack/installed.list}"
 
@@ -32,9 +34,10 @@ Install or update hstack skills and transparent PATH shims without touching unre
 Options:
   --target <name|path>   Destination skills layout (default: agents)
                          Named targets: agents (.agents/skills), antigravity (.agents/skills
-                         locally or ~/.gemini/config/skills with --global), claude (.claude/skills),
-                         cursor (.cursor/skills), codex (.codex/skills), all (named targets),
-                         or a literal directory path
+                         locally or ~/.gemini/config/skills with --global), antigravity-plugin
+                         (.agents/plugins/hstack locally or ~/.gemini/config/plugins/hstack with
+                         --global), claude (.claude/skills), cursor (.cursor/skills),
+                         codex (.codex/skills), all (loose named targets), or a literal directory path
   --dest <dir>           Target repository root for named targets (default: current directory)
   --global               Resolve named targets under $HOME instead of --dest
   --mode <copy|symlink>  Install via copy (default) or symlink into this hstack repo
@@ -55,6 +58,7 @@ Exit codes:
 
 Examples:
   ./scripts/install.sh --target agents --dest /path/to/repo --init
+  ./scripts/install.sh --target antigravity-plugin --global --mode symlink
   ./scripts/install.sh --target all --global --mode symlink --shims
   ./scripts/install.sh --shims-only --global --mode symlink
   ./scripts/install.sh --pull --update-all
@@ -281,6 +285,40 @@ install_one_skill() {
   fi
 }
 
+install_antigravity_plugin() {
+  local base_root="$1"
+  local is_global="$2"
+  local mode="$3"
+  local allow_replace="$4"
+
+  PLUGIN_INSTALLED=0
+  if [[ ! -f "$PLUGIN_INSTALLER" ]]; then
+    echo "Error: Missing Antigravity plugin installer: $PLUGIN_INSTALLER" >&2
+    exit 1
+  fi
+
+  local -a args=(--mode "$mode" --skills-root "$SKILLS_SRC" --rules-src "$AGENTS_SNIPPET")
+  if [[ "$is_global" -eq 1 ]]; then
+    args+=(--global)
+  else
+    args+=(--dest "$base_root")
+  fi
+  if [[ "$allow_replace" -eq 1 ]]; then
+    args+=(--update)
+  fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    args+=(--dry-run)
+  fi
+
+  local out
+  out="$(bash "$PLUGIN_INSTALLER" "${args[@]}")"
+  [[ -n "$out" ]] && printf '%s\n' "$out"
+  case "$out" in
+    skip\ *|*$'\nskip '*) PLUGIN_INSTALLED=0 ;;
+    *)                    PLUGIN_INSTALLED=1 ;;
+  esac
+}
+
 install_shims_at() {
   local base_root="$1"
   local mode="$2"
@@ -384,27 +422,35 @@ run_install_target() {
   fi
 
   if [[ "$do_skills" -eq 1 ]]; then
-    resolve_target_dirs "$target" "$base_root" "$is_global"
-    local installed_any=0
-    for target_dir in "${RESOLVED_TARGET_DIRS[@]}"; do
-      if [[ -e "$target_dir" && ! -d "$target_dir" ]]; then
-        echo "Error: Target path exists and is not a directory: $target_dir" >&2
-        exit 1
+    if [[ "$target" == "antigravity-plugin" ]]; then
+      PLUGIN_INSTALLED=0
+      install_antigravity_plugin "$base_root" "$is_global" "$mode" "$allow_replace"
+      if [[ "$record_entry" -eq 1 && "$PLUGIN_INSTALLED" -eq 1 ]]; then
+        record_manifest_entry "$scope" "$manifest_dest" "$target" "$mode" "skills"
       fi
-      if [[ -d "$target_dir" ]]; then
-        target_dir="$(cd "$target_dir" && pwd -P)"
-      fi
-      if [[ "$target_dir" -ef "$SKILLS_SRC" ]]; then
-        echo "skip  $target_dir (matches hstack source skills directory)"
-        continue
-      fi
-      installed_any=1
-      for skill_name in "${SKILL_NAMES[@]}"; do
-        install_one_skill "$SKILLS_SRC/$skill_name" "$target_dir/$skill_name" "$mode" "$allow_replace"
+    else
+      resolve_target_dirs "$target" "$base_root" "$is_global"
+      local installed_any=0
+      for target_dir in "${RESOLVED_TARGET_DIRS[@]}"; do
+        if [[ -e "$target_dir" && ! -d "$target_dir" ]]; then
+          echo "Error: Target path exists and is not a directory: $target_dir" >&2
+          exit 1
+        fi
+        if [[ -d "$target_dir" ]]; then
+          target_dir="$(cd "$target_dir" && pwd -P)"
+        fi
+        if [[ "$target_dir" -ef "$SKILLS_SRC" ]]; then
+          echo "skip  $target_dir (matches hstack source skills directory)"
+          continue
+        fi
+        installed_any=1
+        for skill_name in "${SKILL_NAMES[@]}"; do
+          install_one_skill "$SKILLS_SRC/$skill_name" "$target_dir/$skill_name" "$mode" "$allow_replace"
+        done
       done
-    done
-    if [[ "$record_entry" -eq 1 && "$installed_any" -eq 1 ]]; then
-      record_manifest_entry "$scope" "$manifest_dest" "$target" "$mode" "skills"
+      if [[ "$record_entry" -eq 1 && "$installed_any" -eq 1 ]]; then
+        record_manifest_entry "$scope" "$manifest_dest" "$target" "$mode" "skills"
+      fi
     fi
   fi
 

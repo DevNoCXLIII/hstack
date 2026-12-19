@@ -1,22 +1,13 @@
 ---
 name: hstack-align
-description: Read-only "in your own words" alignment checkpoint. Restates goal, problem, assumptions, non-goals, and optional Acceptance Contract before touching code—never modifies files.
+description: Read-only alignment checkpoint restating goal, assumptions, non-goals, and optional Acceptance Contract. Never edits files.
 ---
 
-# `hstack-align` — Plain-Language Alignment
+# `hstack-align` — Alignment Checkpoint
 
-Verify you and the user share the exact same mental model before writing a single line of code.
+- **Read-only:** No file edits, tickets, or mutating commands.
+- **No parroting:** Synthesize intent in plain prose after briefly inspecting referenced files or `#N`.
+- **In My Own Words** — Outcome and rationale (1–2 sentences), material assumptions, non-goals, and decision-changing questions only.
+- **Acceptance Contract** *(builds only)* — Observable outcomes, key edge cases, and affected surfaces.
 
-## Strict Constraints
-
-- **Read-only:** Do **not** edit files, create tickets, or run mutating commands.
-- **No parroting:** Never copy or lightly reword the user's prompt verbatim. Synthesize the underlying intent in clear, direct prose.
-- **Check reality first:** Briefly inspect referenced files or GitHub issue `#N` (when mentioned) so assumptions match the actual codebase rather than guesses.
-
-## Reply format
-
-**In My Own Words** — State the outcome and why it matters in one or two sentences. Include relevant context, material assumptions, and non-goals only where they affect scope. Ask only questions that could change the outcome.
-
-**Acceptance Contract** — Include this only when preparing to build. List observable outcomes, key edge cases, and affected surfaces in short bullets. Use a table if it makes comparisons clearer.
-
-Omit empty fields. Invite confirmation or corrections and stop without editing.
+Omit empty fields, ask for confirmation or corrections, and stop.

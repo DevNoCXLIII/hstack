@@ -1,19 +1,10 @@
-# Craft Lens: Libraries & Core Systems (TigerStyle / clarity ethos)
+# Craft Lens: Libraries & Core Systems
 
-Evaluate surface minimalism, explicit invariants, resource bounds, and failure modes.
+- **Minimal surface:** Narrowest public API; make invalid states unrepresentable or reject at entry.
+- **Explicit invariants:** Assert pre/postconditions early; fail loudly instead of drifting silently.
+- **Bounded & deterministic:** Cap queues/buffers/retries/timeouts; deterministic cleanup on all exit paths; no hidden global state or surprise hot-path allocations.
+- **Simple flow & tests:** Shallow, readable logic (no broad catch-and-swallow). Tests verify public guarantees, boundaries, state transitions, races, and failures — not private implementation mirrors.
 
-## Craft Bar
+## Verify
 
-- **Small, hard-to-misuse surface:** Expose the narrowest public API that cleanly solves the task; make invalid states unrepresentable via types or reject them at construction.
-- **Explicit invariants & loud early failure:** Assert preconditions, postconditions, and internal invariants early so corrupt state fails immediately rather than drifting downstream.
-- **Bounded & deterministic execution:** Enforce explicit limits on queues, buffers, retries, and timeouts; clean up resources deterministically on every exit path; avoid hidden global state and surprise allocations in hot paths.
-- **Simple, explicit control flow:** Prefer shallow, readable logic over clever indirection or speculative abstractions; handle errors explicitly without broad catch-and-swallow blocks.
-- **Behavior & invariant testing:** Tests prove public guarantees, edge values, state-machine transitions, concurrency races, and failure paths — never brittle mirrors of private implementation lines.
-
-## Verification Protocol
-
-- **Run real execution checks against public interfaces** (never claim correctness from typechecking alone):
-  - Run the full relevant test suite plus targeted boundary tests (empty, zero, max-size, overflow, invalid input).
-  - Test error/failure paths (timeouts, closed handles, partial writes, allocation/resource limits) to confirm clean cleanup and loud, accurate failure behavior.
-  - Verify deterministic behavior across repeated runs and concurrent access where shared state exists.
-  - Check public API signatures, exports, and docs/types match actual runtime behavior.
+- Run against real public interfaces (never typecheck alone): relevant test suite + boundaries (empty, zero, max, overflow, invalid); error paths (timeouts, closed handles, partial writes, limits) checking cleanup; determinism + concurrency; exports/docs match runtime.

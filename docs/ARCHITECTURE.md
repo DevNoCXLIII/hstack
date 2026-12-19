@@ -222,7 +222,7 @@ Agents differ in available tools (shell only vs. browser/MCP vs. subagents). `hs
 **Issue Tracker Portability:** GitHub specs and tickets run through the standard `gh` CLI (zero vendor lock-in). When `gh` is unavailable, unauthenticated, or `tracker: local` is configured, `hstack-spec` and `hstack` read and write plain Markdown files in `.hstack/tickets/`.
 
 ### Distribution & Installation
-Because `hstack` uses standard `SKILL.md` directories, repositories and users can install skills directly with standard ecosystem tooling (`npx skills` / `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`) or via a planned zero-dependency copy/symlink script for offline or custom harnesses.
+Because `hstack` uses standard `SKILL.md` directories, repositories and users can install skills directly with standard ecosystem tooling (`npx skills` / `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`) or via the zero-dependency [install.sh](../scripts/install.sh) script (including `--target antigravity-plugin`, backed by the bundled `skills/hstack-setup/assets/antigravity/` and `install-antigravity-plugin.sh` so `hstack-setup` can also auto-detect Antigravity and offer opt-in install when all 6 skills are installed together, e.g., via `npx skills add`).
 
 ---
 

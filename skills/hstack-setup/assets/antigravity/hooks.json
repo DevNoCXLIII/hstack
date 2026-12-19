@@ -1,0 +1,16 @@
+{
+  "hstack-pre-tool": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B ./hooks/pre-tool-use.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
